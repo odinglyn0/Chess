@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./viewer.css";
 
 const cameras = [
-  { id: "rgb", name: "RGB", spectrum: "Visible light", number: 1 },
+  { id: "rgb", name: "RGB", spectrum: "Visible spectrum · ≈380–780 nm", number: 1 },
   { id: "ir", name: "Infrared", spectrum: "≈830 nm nominal emitter", number: 2 },
 ];
 

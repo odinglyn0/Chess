@@ -1,6 +1,8 @@
 import argparse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from signal import SIGTERM, signal
+from time import monotonic_ns
 from urllib.parse import parse_qs, quote, urlsplit
 
 from camera import Kinect, VIDEO_FORMATS
@@ -60,6 +62,7 @@ class ViewerHandler(SimpleHTTPRequestHandler):
     def respond(self, code, headers=None, body=b""):
         self.send_response(code)
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Capture-Instance", self.server.capture_instance)
         for name, value in (headers or {}).items():
             self.send_header(name, value)
         if code != 204:
@@ -71,6 +74,10 @@ class ViewerHandler(SimpleHTTPRequestHandler):
     def log_request(self, code="-", size="-"):
         if str(code) not in {"200", "204", "304"}:
             super().log_request(code, size)
+
+
+def stop_server(_signal, _frame):
+    raise KeyboardInterrupt
 
 
 def main():
@@ -85,6 +92,8 @@ def main():
         parser.exit(1, f"Install libfreenect with brew install libfreenect ({error})\n")
     with ThreadingHTTPServer(("127.0.0.1", args.port), ViewerHandler) as server:
         server.camera = camera
+        server.capture_instance = str(monotonic_ns())
+        signal(SIGTERM, stop_server)
         server.authority = f"127.0.0.1:{server.server_port}"
         camera.worker.start()
         print(f"Kinect viewer: http://{server.authority}", flush=True)

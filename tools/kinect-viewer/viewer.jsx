@@ -65,6 +65,7 @@ function Viewer() {
     const { signal } = controller;
     let active = null;
     let sequence = "0";
+    let captureInstance = null;
     let image = null;
 
     async function stream() {
@@ -78,6 +79,15 @@ function Viewer() {
             if (cameras[selection.current].id !== active) continue;
           }
           const frame = await fetch(`/api/frame?after=${sequence}`, { signal });
+          if (!frame.ok) throw new Error("Frame unavailable");
+          const instance = frame.headers.get("X-Capture-Instance");
+          if (captureInstance !== null && captureInstance !== instance) {
+            captureInstance = instance;
+            active = null;
+            sequence = "0";
+            continue;
+          }
+          captureInstance = instance;
           if (frame.status === 204) {
             if (cameras[selection.current].id === active) {
               setStatus(
@@ -86,7 +96,6 @@ function Viewer() {
             }
             continue;
           }
-          if (!frame.ok) throw new Error("Frame unavailable");
           sequence = frame.headers.get("X-Frame-Sequence");
           const mode = frame.headers.get("X-Camera-Mode");
           const width = Number(frame.headers.get("X-Frame-Width"));
